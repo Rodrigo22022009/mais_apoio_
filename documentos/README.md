@@ -30,9 +30,10 @@ Plataforma de apoio domiciliário para beneficiários, médicos voluntários e c
 
 1. Execute `supabase/schema.sql` no SQL Editor do Supabase.
 2. Execute depois `supabase/migrations/002_scheduling_security.sql`.
-3. Confirme que `supabase/config.js` contém apenas a URL do projeto e uma chave `sb_publishable_`.
-4. Nunca coloque chaves `sb_secret_` no frontend, no GitHub ou em ficheiros JavaScript.
-5. Ative o GitHub Pages para o ramo `master` e a pasta raiz do repositório.
+3. Se a base de dados já existia, volte a executar a secção de `profiles` e a função `handle_new_user` para guardar a cédula profissional dos novos médicos.
+4. Confirme que `supabase/config.js` contém apenas a URL do projeto e uma chave `sb_publishable_`.
+5. Nunca coloque chaves `sb_secret_` no frontend, no GitHub ou em ficheiros JavaScript.
+6. Ative o GitHub Pages para o ramo `master` e a pasta raiz do repositório.
 
 A migração de agenda usa uma restrição PostgreSQL. Se já existirem consultas sobrepostas, corrija ou cancele esses registos antes de executar a migração. A validação do frontend continua ativa para dar uma mensagem imediata ao utilizador, mas a base de dados é a proteção definitiva contra dois agendamentos simultâneos.
 

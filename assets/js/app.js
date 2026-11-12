@@ -45,6 +45,14 @@ document.getElementById("authSwitch").onclick=()=>{
   document.getElementById("authSwitch").textContent=registerVisible?"Já tenho conta":"Ainda não tenho conta";
   document.getElementById("authMessage").className="alert d-none";
 };
+document.getElementById("registerRole").onchange=event=>{
+  const isDoctor=event.target.value==="medico";
+  const group=document.getElementById("professionalRegistrationGroup");
+  const input=document.getElementById("registerProfessionalRegistration");
+  group.classList.toggle("d-none",!isDoctor);
+  input.required=isDoctor;
+  if(!isDoctor)input.value="";
+};
 document.getElementById("forgotPassword").onclick=()=>{
   document.getElementById("resetEmail").value=document.getElementById("loginEmail").value.trim();
   document.getElementById("resetPasswordMessage").className="alert d-none";
@@ -107,6 +115,7 @@ document.getElementById("registerForm").onsubmit = async event => {
     name: document.getElementById("registerName").value.trim(),
     email: document.getElementById("registerEmail").value.trim(),
     phone: document.getElementById("registerPhone").value.trim(),
+    professionalRegistration: document.getElementById("registerProfessionalRegistration").value.trim(),
     password: document.getElementById("registerPassword").value,
     role: document.getElementById("registerRole").value
   };
@@ -134,6 +143,7 @@ document.getElementById("registerForm").onsubmit = async event => {
         data: {
           name: payload.name,
           phone: payload.phone,
+          professional_registration: payload.professionalRegistration,
           role: payload.role
         }
       }
