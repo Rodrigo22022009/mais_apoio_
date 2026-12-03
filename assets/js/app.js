@@ -49,9 +49,13 @@ document.getElementById("registerRole").onchange=event=>{
   const isDoctor=event.target.value==="medico";
   const group=document.getElementById("professionalRegistrationGroup");
   const input=document.getElementById("registerProfessionalRegistration");
+  const specialtyGroup=document.getElementById("doctorSpecialtyGroup");
+  const specialtyInput=document.getElementById("registerSpecialty");
   group.classList.toggle("d-none",!isDoctor);
   input.required=isDoctor;
-  if(!isDoctor)input.value="";
+  specialtyGroup.classList.toggle("d-none",!isDoctor);
+  specialtyInput.disabled=!isDoctor;
+  if(!isDoctor){input.value="";specialtyInput.value="";}
 };
 document.getElementById("forgotPassword").onclick=()=>{
   document.getElementById("resetEmail").value=document.getElementById("loginEmail").value.trim();
@@ -116,6 +120,7 @@ document.getElementById("registerForm").onsubmit = async event => {
     email: document.getElementById("registerEmail").value.trim(),
     phone: document.getElementById("registerPhone").value.trim(),
     professionalRegistration: document.getElementById("registerProfessionalRegistration").value.trim(),
+    specialty: document.getElementById("registerSpecialty").value.trim(),
     password: document.getElementById("registerPassword").value,
     role: document.getElementById("registerRole").value
   };
@@ -144,6 +149,7 @@ document.getElementById("registerForm").onsubmit = async event => {
           name: payload.name,
           phone: payload.phone,
           professional_registration: payload.professionalRegistration,
+          specialty: payload.specialty,
           role: payload.role
         }
       }
@@ -300,9 +306,9 @@ function startAutoRefresh(){
 }
 async function loadUsers(){
   if(!usesSupabase()){toast("Supabase não está configurado.");return;}
-  const result=await supabaseClient.from("profiles").select("id,username,name,email,phone,role,status,created_at").order("created_at",{ascending:false});
+  const result=await supabaseClient.from("profiles").select("id,username,name,email,phone,specialty,role,status,created_at").order("created_at",{ascending:false});
   if(result.error){toast("Não foi possível carregar os perfis.");return;}
-  usersTable.innerHTML=(result.data||[]).map(user=>`<tr><td><strong>${esc(user.name)}</strong></td><td>${esc(user.phone||"—")}<div class="small text-secondary">${esc(user.email||"")}</div></td><td>${esc(user.username||"—")}</td><td>${user.role==="medico"?"Médico voluntário":user.role==="beneficiario"?"Beneficiário":"Coordenação"}</td><td><span class="badge text-bg-${user.status==="approved"?"success":user.status==="pending"?"warning":"danger"} badge-soft">${user.status==="approved"?"Aprovado":user.status==="pending"?"Pendente":"Recusado"}</span></td><td>${user.role!=="admin"?`${user.status==="pending"?`<button class="btn btn-sm btn-success me-1" onclick="approveUser('${user.id}','approved')">Aprovar</button><button class="btn btn-sm btn-outline-danger me-1" onclick="approveUser('${user.id}','rejected')">Recusar</button>`:""}<button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${user.id}','${esc(user.name)}')"><i class="bi bi-trash me-1"></i>Eliminar</button>`:"—"}</td></tr>`).join("")||'<tr><td colspan="6" class="empty">Ainda não existem pedidos.</td></tr>';
+  usersTable.innerHTML=(result.data||[]).map(user=>`<tr><td><strong>${esc(user.name)}</strong>${user.role==="medico"&&user.specialty?`<div class="small text-secondary">${esc(user.specialty)}</div>`:""}</td><td>${esc(user.phone||"—")}<div class="small text-secondary">${esc(user.email||"")}</div></td><td>${esc(user.username||"—")}</td><td>${user.role==="medico"?"Médico voluntário":user.role==="beneficiario"?"Beneficiário":"Coordenação"}</td><td><span class="badge text-bg-${user.status==="approved"?"success":user.status==="pending"?"warning":"danger"} badge-soft">${user.status==="approved"?"Aprovado":user.status==="pending"?"Pendente":"Recusado"}</span></td><td>${user.role!=="admin"?`${user.status==="pending"?`<button class="btn btn-sm btn-success me-1" onclick="approveUser('${user.id}','approved')">Aprovar</button><button class="btn btn-sm btn-outline-danger me-1" onclick="approveUser('${user.id}','rejected')">Recusar</button>`:""}<button class="btn btn-sm btn-outline-danger" onclick="deleteUser('${user.id}','${esc(user.name)}')"><i class="bi bi-trash me-1"></i>Eliminar</button>`:"—"}</td></tr>`).join("")||'<tr><td colspan="6" class="empty">Ainda não existem pedidos.</td></tr>';
 }
 async function approveUser(id,status){
   if(!usesSupabase()){toast("Supabase não está configurado.");return;}

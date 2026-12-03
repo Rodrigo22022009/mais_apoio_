@@ -15,6 +15,10 @@
 4. Carrega em **Run**.
 5. Confirma em **Table Editor** que aparecem as tabelas `profiles`, `beneficiaries`, `volunteers`, `support_requests`, `supports`, `ratings` e `notifications`.
 
+Ao registar-se como médico, o utilizador indica a especialidade e a cédula profissional. Quando a coordenação aprova o perfil, o médico é criado automaticamente na tabela `volunteers`, disponível para consultas e agendamentos.
+
+Para um projeto que já existe, executa `migrations/003_approved_doctors_as_volunteers.sql` no **SQL Editor** para ativar a sincronização e adicionar os médicos já aprovados à lista.
+
 ## 3. Obter as chaves públicas
 
 1. Abre **Project Settings → API**.
