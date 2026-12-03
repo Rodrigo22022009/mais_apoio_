@@ -237,6 +237,7 @@ async function enterRole(role,page){
   document.getElementById("newRequestButton").hidden=role!=="beneficiario";
   showPage(page);
   await loadData();
+  if(role==="beneficiario")await ensureBeneficiaryRecord();
   await loadRequestsData();
   startAutoRefresh();
   if(role==="admin") await loadUsers();
@@ -290,6 +291,27 @@ async function loadData(showError=true){
   if(!usesSupabase()){if(showError)toast("Supabase não está configurado.");return;}
   try{data=await supabaseLoadData();renderAll();}
   catch(error){console.error(error);if(showError)toast("Não foi possível carregar os dados do Supabase.");}
+}
+async function ensureBeneficiaryRecord(){
+  if(currentSessionUser?.role!=="beneficiario"||!usesSupabase())return null;
+  const existing=data.beneficiarios.find(beneficiary=>beneficiary.profile_id===currentSessionUser.id);
+  if(existing)return existing;
+  const result=await supabaseClient.from("beneficiaries").insert({
+    profile_id:currentSessionUser.id,
+    name:currentSessionUser.name,
+    phone:currentSessionUser.phone||null,
+    email:currentSessionUser.email||null
+  }).select("*").single();
+  if(result.error){
+    console.error("Não foi possível criar a ficha do beneficiário:",result.error);
+    toast("Não foi possível preparar o seu perfil de beneficiário para agendar.");
+    return null;
+  }
+  const item=result.data;
+  const beneficiary={id:item.id,profile_id:item.profile_id,name:item.name,birth:item.birth_date||"",priority:item.priority,phone:item.phone||"",email:item.email||"",address:item.address||"",city:item.city||"",need:item.need,emergency:item.emergency_contact||"",notes:item.notes||""};
+  data.beneficiarios.push(beneficiary);
+  renderAll();
+  return beneficiary;
 }
 async function loadRequestsData(showError=false){
   if(!usesSupabase()){if(showError)toast("Supabase não está configurado.");return;}
@@ -666,12 +688,25 @@ medForm.onsubmit=e=>{e.preventDefault();const id=+medId.value||nextId(data.medic
 async function deleteMed(id){if(confirm("Eliminar este médico? Os apoios associados também serão removidos.")){if(usesSupabase()){const result=await supabaseClient.from("volunteers").delete().eq("id",id);if(result.error){toast("Não foi possível eliminar o médico.");return}}data.medicos=data.medicos.filter(x=>x.id!==id);data.apoios=data.apoios.filter(x=>x.med!==id);await save();renderAll();toast("Médico eliminado.");}}
 
 function fillApoioSelects(){
-  const beneficiaryId=currentSessionUser?.role==="beneficiario"?data.beneficiarios.find(b=>b.name===currentSessionUser.name&&b.email===currentSessionUser.email)?.id:null;
+  const beneficiaryId=currentSessionUser?.role==="beneficiario"?data.beneficiarios.find(b=>b.profile_id===currentSessionUser.id)?.id:null;
   const beneficiaries=beneficiaryId?data.beneficiarios.filter(b=>b.id===beneficiaryId):data.beneficiarios;
   aBenef.innerHTML='<option value="">Selecione...</option>'+beneficiaries.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("");
   aMed.innerHTML='<option value="">Selecione...</option>'+data.medicos.filter(m=>m.avail==="Disponível").map(m=>`<option value="${m.id}">${esc(m.name)} — ${esc(m.spec)}</option>`).join("");
+  aBenef.disabled=currentSessionUser?.role==="beneficiario";
 }
-function openApoioModal(){if(!data.beneficiarios.length||!data.medicos.length){alert("Registe pelo menos um beneficiário e um médico antes de agendar.");return}fillApoioSelects();apoioForm.reset();if(currentSessionUser?.role==="beneficiario"){const beneficiary=data.beneficiarios.find(b=>b.name===currentSessionUser.name&&b.email===currentSessionUser.email);if(beneficiary)aBenef.value=beneficiary.id;}aDate.value=new Date(Date.now()+86400000).toISOString().slice(0,16);bootstrap.Modal.getOrCreateInstance(apoioModal).show();}
+async function openApoioModal(){
+  const beneficiary=currentSessionUser?.role==="beneficiario"?await ensureBeneficiaryRecord():null;
+  if(currentSessionUser?.role==="beneficiario"&&!beneficiary)return;
+  if(currentSessionUser?.role!=="beneficiario"&&!data.beneficiarios.length){alert("Registe pelo menos um beneficiário antes de agendar.");return;}
+  const availableDoctors=data.medicos.filter(m=>m.avail==="Disponível");
+  if(!availableDoctors.length){alert("Não há médicos disponíveis para consultas neste momento.");return;}
+  fillApoioSelects();
+  apoioForm.reset();
+  fillApoioSelects();
+  if(beneficiary)aBenef.value=beneficiary.id;
+  aDate.value=new Date(Date.now()+86400000).toISOString().slice(0,16);
+  bootstrap.Modal.getOrCreateInstance(apoioModal).show();
+}
 function hasMedScheduleConflict(medId,date,duration,idToIgnore=null){
  const selectedStart=new Date(date).getTime();
  const selectedEnd=selectedStart+(Number(duration)||60)*60000;
@@ -687,6 +722,10 @@ apoioForm.onsubmit=async e=>{
   const selectedDate=aDate.value;
   const selectedMed=+aMed.value;
   const duration=Number(aDuration.value)||60;
+  if(!data.medicos.some(m=>m.id===selectedMed&&m.avail==="Disponível")){
+    alert("O médico selecionado já não está disponível. Atualize a página e escolha outro médico.");
+    return;
+  }
   if(new Date(selectedDate).getTime()<=Date.now()){
     alert("A consulta tem de ser marcada para uma data e hora futuras.");
     aDate.focus();
@@ -698,9 +737,33 @@ apoioForm.onsubmit=async e=>{
     aDate.focus();
     return;
   }
-  data.apoios.push({id:nextId(data.apoios),date:selectedDate,duration,benef:+aBenef.value,med:selectedMed,type:aType.value,status:"Agendado",notes:aNotes.value});
-  const saved=await save();
-  if(!saved&&usesSupabase()){data.apoios.pop();renderAll();return;}
+  const beneficiaryId=Number(aBenef.value);
+  if(!beneficiaryId||!selectedMed){
+    alert("Selecione um beneficiário e um médico disponível.");
+    return;
+  }
+  const support={date:selectedDate,duration,benef:beneficiaryId,med:selectedMed,type:aType.value,status:"Agendado",notes:aNotes.value};
+  if(usesSupabase()){
+    const result=await supabaseClient.from("supports").insert({
+      beneficiary_id:beneficiaryId,
+      volunteer_id:selectedMed,
+      type:support.type,
+      scheduled_at:selectedDate,
+      duration_minutes:duration,
+      status:support.status,
+      notes:support.notes||null
+    }).select("*").single();
+    if(result.error){
+      console.error("Não foi possível agendar o apoio:",result.error);
+      alert(result.error.code==="23P01"?"O médico já está ocupado nesse horário. Escolha outro horário ou outro médico.":"Não foi possível guardar o agendamento. Verifique se o seu perfil está associado a um beneficiário.");
+      return;
+    }
+    data.apoios.push({id:result.data.id,...support});
+  }else{
+    data.apoios.push({id:nextId(data.apoios),...support});
+    const saved=await save();
+    if(!saved){data.apoios.pop();renderAll();return;}
+  }
   bootstrap.Modal.getInstance(apoioModal).hide();
   renderAll();
   toast("Apoio agendado com sucesso.");

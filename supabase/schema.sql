@@ -242,6 +242,11 @@ create policy "users read relevant supports" on public.supports for select
   ));
 create policy "admin manages supports" on public.supports for all
   using (public.is_admin()) with check (public.is_admin());
+create policy "beneficiary creates own support" on public.supports for insert
+  with check (exists (
+    select 1 from public.beneficiaries b
+    where b.id = beneficiary_id and b.profile_id = auth.uid()
+  ));
 create policy "volunteer updates assigned support" on public.supports for update
   using (exists (select 1 from public.volunteers v where v.id = volunteer_id and v.profile_id = auth.uid()))
   with check (exists (select 1 from public.volunteers v where v.id = volunteer_id and v.profile_id = auth.uid()));

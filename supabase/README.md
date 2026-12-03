@@ -19,6 +19,8 @@ Ao registar-se como médico, o utilizador indica a especialidade e a cédula pro
 
 Para um projeto que já existe, executa `migrations/003_approved_doctors_as_volunteers.sql` no **SQL Editor** para ativar a sincronização e adicionar os médicos já aprovados à lista.
 
+Para permitir que beneficiários marquem consultas usando apenas a própria ficha, executa `migrations/004_beneficiary_support_insert.sql` no **SQL Editor**.
+
 ## 3. Obter as chaves públicas
 
 1. Abre **Project Settings → API**.
