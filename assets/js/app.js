@@ -229,6 +229,7 @@ async function enterRole(role,page){
   });
   document.getElementById("quickAdd").hidden=beneficiaryRole;
   document.getElementById("scheduleSupportButton").hidden=false;
+  document.getElementById("selectRegisteredDoctorsButton").hidden=role!=="admin";
   document.querySelector('[data-page="utilizadores"]').hidden=role!=="admin";
   document.querySelector('[data-page="comentarios"]').hidden=!['medico','admin'].includes(role);
   document.querySelector('[data-page="pedidos"]').hidden=false;
@@ -593,6 +594,66 @@ function openMedModal(id=null){
  bootstrap.Modal.getOrCreateInstance(medModal).show();
 }
 function editMed(id){openMedModal(id)}
+async function openRegisteredDoctorsModal(){
+  if(currentSessionUser?.role!=="admin"){toast("Só um administrador pode selecionar médicos registados.");return;}
+  if(!usesSupabase()){toast("Supabase não está configurado.");return;}
+  try{
+    const result=await supabaseClient.from("profiles")
+      .select("id,name,email,phone,city,specialty,professional_registration")
+      .eq("role","medico")
+      .eq("status","approved")
+      .order("name");
+    if(result.error)throw result.error;
+    const linkedProfileIds=new Set(data.medicos.map(m=>m.profile_id).filter(Boolean));
+    const candidates=(result.data||[]).filter(profile=>!linkedProfileIds.has(profile.id));
+    registeredDoctorsList.innerHTML=candidates.length
+      ? candidates.map(profile=>`<label class="list-group-item d-flex align-items-center gap-3"><input class="form-check-input m-0 registered-doctor-checkbox" type="checkbox" value="${esc(profile.id)}"><span><strong>${esc(profile.name)}</strong><span class="d-block small text-secondary">${esc(profile.specialty||"Especialidade por confirmar")} · ${esc(profile.email||"")}</span></span></label>`).join("")
+      : '<div class="alert alert-info mb-0">Não há médicos aprovados por associar. Os médicos já associados não aparecem nesta seleção.</div>';
+    addRegisteredDoctorsButton.disabled=!candidates.length;
+    bootstrap.Modal.getInstance(medModal)?.hide();
+    bootstrap.Modal.getOrCreateInstance(registeredDoctorsModal).show();
+  }catch(error){
+    console.error("Não foi possível carregar os médicos registados:",error);
+    toast("Não foi possível carregar os médicos registados.");
+  }
+}
+registeredDoctorsForm.onsubmit=async event=>{
+  event.preventDefault();
+  if(currentSessionUser?.role!=="admin"){toast("Só um administrador pode selecionar médicos registados.");return;}
+  if(!usesSupabase()){toast("Supabase não está configurado.");return;}
+  const selectedIds=[...registeredDoctorsList.querySelectorAll(".registered-doctor-checkbox:checked")].map(input=>input.value);
+  if(!selectedIds.length){toast("Seleciona pelo menos um médico.");return;}
+  addRegisteredDoctorsButton.disabled=true;
+  try{
+    const profilesResult=await supabaseClient.from("profiles")
+      .select("id,name,email,phone,city,specialty,professional_registration")
+      .in("id",selectedIds)
+      .eq("role","medico")
+      .eq("status","approved");
+    if(profilesResult.error)throw profilesResult.error;
+    if(profilesResult.data.length!==selectedIds.length)throw new Error("Um ou mais perfis deixaram de estar aprovados. Atualiza a lista e tenta novamente.");
+    const rows=profilesResult.data.map(profile=>({
+      profile_id:profile.id,
+      name:profile.name,
+      specialty:profile.specialty?.trim()||"Especialidade por confirmar",
+      phone:profile.phone||null,
+      email:profile.email||null,
+      city:profile.city||null,
+      registration_number:profile.professional_registration||null,
+      availability:"Disponível"
+    }));
+    const saveResult=await supabaseClient.from("volunteers").upsert(rows,{onConflict:"profile_id"});
+    if(saveResult.error)throw saveResult.error;
+    bootstrap.Modal.getInstance(registeredDoctorsModal).hide();
+    await loadData(false);
+    toast(`${rows.length===1?"Médico adicionado":"Médicos adicionados"} como disponíveis para consultas.`);
+  }catch(error){
+    console.error("Não foi possível adicionar os médicos registados:",error);
+    toast(error.message||"Não foi possível adicionar os médicos registados.");
+  }finally{
+    addRegisteredDoctorsButton.disabled=false;
+  }
+};
 async function toggleMedAvailability(id){
   const med=data.medicos.find(x=>x.id===id);
   if(!med)return;

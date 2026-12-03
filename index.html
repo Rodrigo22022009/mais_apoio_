@@ -338,7 +338,7 @@
 <!-- Modal Médico -->
 <div class="modal fade" id="medModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><form id="medForm">
   <div class="modal-header"><h5 class="modal-title" id="medModalTitle">Novo médico voluntário</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-  <div class="modal-body"><input type="hidden" id="medId"><div class="row g-3">
+  <div class="modal-body"><div class="mb-3"><button id="selectRegisteredDoctorsButton" class="btn btn-outline-success btn-sm" type="button" onclick="openRegisteredDoctorsModal()" hidden><i class="bi bi-person-check me-1"></i>Selecionar médico já registado</button></div><input type="hidden" id="medId"><div class="row g-3">
     <div class="col-md-6"><label class="form-label">Nome completo *</label><input id="mName" class="form-control" required></div>
     <div class="col-md-6"><label class="form-label">Especialidade *</label><input id="mSpec" class="form-control" placeholder="Ex.: Medicina Geral e Familiar" required></div>
     <div class="col-md-4"><label class="form-label">Telefone</label><input id="mPhone" class="form-control"></div>
@@ -349,6 +349,13 @@
     <div class="col-12"><label class="form-label">Áreas de apoio</label><input id="mAreas" class="form-control" placeholder="Ex.: idosos, cuidados paliativos, acompanhamento"></div>
   </div></div>
   <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-success">Guardar</button></div>
+</form></div></div></div>
+
+<!-- Modal para associar médicos já registados -->
+<div class="modal fade" id="registeredDoctorsModal" tabindex="-1" aria-labelledby="registeredDoctorsTitle" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"><form id="registeredDoctorsForm">
+  <div class="modal-header"><h5 class="modal-title" id="registeredDoctorsTitle">Selecionar médicos registados</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+  <div class="modal-body"><p class="text-secondary small">Escolhe médicos aprovados que ainda não aparecem na lista de voluntários. Serão adicionados como disponíveis para consultas.</p><div id="registeredDoctorsList" class="list-group"></div></div>
+  <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button id="addRegisteredDoctorsButton" class="btn btn-success" type="submit"><i class="bi bi-person-check me-1"></i>Adicionar selecionados</button></div>
 </form></div></div></div>
 
 <!-- Modal Apoio -->
