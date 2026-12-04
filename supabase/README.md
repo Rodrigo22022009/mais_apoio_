@@ -21,6 +21,10 @@ Para um projeto que já existe, executa `migrations/003_approved_doctors_as_volu
 
 Para permitir que beneficiários marquem consultas usando apenas a própria ficha, executa `migrations/004_beneficiary_support_insert.sql` no **SQL Editor**.
 
+Para garantir que administradores e coordenadores aprovados podem agendar apoios em nome de qualquer beneficiário, executa `migrations/005_admin_support_insert.sql` no **SQL Editor**.
+
+Para adicionar o estado **Em realização** a uma base já existente, executa `migrations/006_support_in_progress.sql` no **SQL Editor**.
+
 ## 3. Obter as chaves públicas
 
 1. Abre **Project Settings → API**.

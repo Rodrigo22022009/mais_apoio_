@@ -20,13 +20,13 @@ alter table public.supports
   add constraint supports_no_overlapping_volunteer_appointments
   exclude using gist (
     volunteer_id with =,
-    tstzrange(
-      scheduled_at,
-      scheduled_at + make_interval(mins => duration_minutes),
+    tsrange(
+      scheduled_at at time zone 'UTC',
+      (scheduled_at at time zone 'UTC') + make_interval(mins => duration_minutes),
       '[)'
     ) with &&
   )
-  where (volunteer_id is not null and status = 'Agendado');
+  where (volunteer_id is not null and status in ('Agendado', 'Em realização'));
 
 create or replace function public.protect_profile_identity()
 returns trigger

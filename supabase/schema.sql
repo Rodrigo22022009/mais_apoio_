@@ -75,7 +75,7 @@ create table if not exists public.supports (
   scheduled_at timestamptz not null,
   duration_minutes integer not null default 60 check (duration_minutes between 15 and 240),
   status text not null default 'Agendado'
-    check (status in ('Agendado', 'Realizado', 'Cancelado')),
+    check (status in ('Agendado', 'Em realização', 'Realizado', 'Cancelado')),
   notes text,
   created_at timestamptz not null default now()
 );

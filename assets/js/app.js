@@ -229,6 +229,7 @@ async function enterRole(role,page){
   });
   document.getElementById("quickAdd").hidden=beneficiaryRole;
   document.getElementById("scheduleSupportButton").hidden=false;
+  document.getElementById("selectRegisteredBeneficiariesButton").hidden=role!=="admin";
   document.getElementById("selectRegisteredDoctorsButton").hidden=role!=="admin";
   document.querySelector('[data-page="utilizadores"]').hidden=role!=="admin";
   document.querySelector('[data-page="comentarios"]').hidden=!['medico','admin'].includes(role);
@@ -372,7 +373,7 @@ document.getElementById("quickAdd").onclick=()=> {
 
 function renderDashboard(){
   statBenef.textContent=data.beneficiarios.length; statMed.textContent=data.medicos.length;
-  statApoio.textContent=data.apoios.filter(a=>a.status!=="Realizado").length;
+  statApoio.textContent=data.apoios.filter(a=>["Agendado","Em realização"].includes(a.status)).length;
   statPriority.textContent=data.beneficiarios.filter(b=>b.priority==="Alta").length;
   const isAdmin=currentSessionUser?.role==="admin";
   adminOverview.classList.toggle("d-none",!isAdmin);
@@ -424,7 +425,7 @@ function renderApoios(){
  ratingPrompt.classList.toggle("d-none",!pendingRatings.length||currentSessionUser?.role!=="beneficiario");
  ratingPrompt.classList.toggle("d-flex",pendingRatings.length>0&&currentSessionUser?.role==="beneficiario");
  if(pendingRatings.length&&currentSessionUser?.role==="beneficiario"){const support=pendingRatings[0];ratingPrompt.innerHTML=`<span><i class="bi bi-star-fill me-2"></i>Tem uma consulta realizada para avaliar.</span><button class="btn btn-warning btn-sm" onclick="openRatingModal(${support.id})">Avaliar agora</button>`;}
- apoioTable.innerHTML=supports.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(a=>{const rated=(data.ratings||[]).some(r=>r.apoio_id===a.id);const rateButton=currentSessionUser?.role==="beneficiario"&&a.status==="Realizado"&&!rated?`<button class="btn btn-sm btn-outline-warning" onclick="openRatingModal(${a.id})"><i class="bi bi-star me-1"></i>Classificar</button>`:rated?`<span class="badge text-bg-success badge-soft"><i class="bi bi-check2 me-1"></i>Avaliada</span>`:"";return `<tr><td><strong>${formatDate(a.date)}</strong></td><td>${esc(getBenef(a.benef)?.name||"—")}</td><td>${esc(getMed(a.med)?.name||"—")}</td><td>${esc(a.type)}</td><td>${canManage?`<select class="form-select form-select-sm" style="width:140px" onchange="changeStatus(${a.id},this.value)"><option ${a.status==="Agendado"?"selected":""}>Agendado</option><option ${a.status==="Realizado"?"selected":""}>Realizado</option><option ${a.status==="Cancelado"?"selected":""}>Cancelado</option></select>`:`<span class="badge text-bg-${a.status==="Realizado"?"success":a.status==="Cancelado"?"secondary":"primary"} badge-soft">${esc(a.status)}</span>`}</td><td>${canManage?`<button class="btn btn-sm btn-outline-danger" onclick="deleteApoio(${a.id})"><i class="bi bi-trash"></i></button>`:rateButton||"—"}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty">Nenhum apoio agendado.</td></tr>';
+ apoioTable.innerHTML=supports.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(a=>{const rated=(data.ratings||[]).some(r=>r.apoio_id===a.id);const rateButton=currentSessionUser?.role==="beneficiario"&&a.status==="Realizado"&&!rated?`<button class="btn btn-sm btn-outline-warning" onclick="openRatingModal(${a.id})"><i class="bi bi-star me-1"></i>Classificar</button>`:rated?`<span class="badge text-bg-success badge-soft"><i class="bi bi-check2 me-1"></i>Avaliada</span>`:"";return `<tr><td><strong>${formatDate(a.date)}</strong></td><td>${esc(getBenef(a.benef)?.name||"—")}</td><td>${esc(getMed(a.med)?.name||"—")}</td><td>${esc(a.type)}</td><td>${canManage?`<select class="form-select form-select-sm" style="width:150px" onchange="changeStatus(${a.id},this.value)"><option ${a.status==="Agendado"?"selected":""}>Agendado</option><option ${a.status==="Em realização"?"selected":""}>Em realização</option><option ${a.status==="Realizado"?"selected":""}>Realizado</option><option ${a.status==="Cancelado"?"selected":""}>Cancelado</option></select>`:`<span class="badge text-bg-${a.status==="Realizado"?"success":a.status==="Cancelado"?"secondary":a.status==="Em realização"?"info":"primary"} badge-soft">${esc(a.status)}</span>`}</td><td>${canManage?`<button class="btn btn-sm btn-outline-danger" onclick="deleteApoio(${a.id})"><i class="bi bi-trash"></i></button>`:rateButton||"—"}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty">Nenhum apoio agendado.</td></tr>';
   renderCalendar(supports);
 }
 function setApoioView(view){
@@ -451,7 +452,7 @@ function renderCalendar(supports){
     const day=isPrevious?previousDays+dayNumber:isNext?dayNumber-daysInMonth:dayNumber;
     const cellMonth=isPrevious?month-1:isNext?month+1:month, cellYear=year+(cellMonth<0?-1:cellMonth>11?1:0), normalizedMonth=(cellMonth+12)%12;
     const key=calendarDateKey(cellYear,normalizedMonth,day), daySupports=supports.filter(a=>a.date.slice(0,10)===key);
-    html+=`<div class="calendar-day ${isPrevious||isNext?"muted":""} ${key===today?"today":""}"><div class="calendar-number"><span>${day}</span>${daySupports.length?`<span class="badge rounded-pill text-bg-light">${daySupports.length}</span>`:""}</div>${daySupports.map(a=>`<button class="calendar-event ${a.status==="Realizado"?"done":a.status==="Cancelado"?"cancelled":"scheduled"}" type="button" title="${esc(`${formatDate(a.date)} — ${getBenef(a.benef)?.name||"Beneficiário"} — ${a.status}`)}">${esc(getBenef(a.benef)?.name||"Apoio")} · ${esc(a.status)}</button>`).join("")}</div>`;
+    html+=`<div class="calendar-day ${isPrevious||isNext?"muted":""} ${key===today?"today":""}"><div class="calendar-number"><span>${day}</span>${daySupports.length?`<span class="badge rounded-pill text-bg-light">${daySupports.length}</span>`:""}</div>${daySupports.map(a=>`<button class="calendar-event ${a.status==="Realizado"?"done":a.status==="Cancelado"?"cancelled":a.status==="Em realização"?"in-progress":"scheduled"}" type="button" title="${esc(`${formatDate(a.date)} — ${getBenef(a.benef)?.name||"Beneficiário"} — ${a.status}`)}">${esc(getBenef(a.benef)?.name||"Apoio")} · ${esc(a.status)}</button>`).join("")}</div>`;
   }
   apoioCalendar.innerHTML=html;
 }
@@ -531,8 +532,8 @@ ratingForm.onsubmit=async event=>{
   toast("Obrigado pela sua avaliação.");
 };
 function renderReports(){
-  rBenef.textContent=data.beneficiarios.length;rMed.textContent=data.medicos.length;rDone.textContent=data.apoios.filter(x=>x.status==="Realizado").length;rPending.textContent=data.apoios.filter(x=>x.status==="Agendado").length;
-  const statuses=["Agendado","Realizado","Cancelado"], colors={Agendado:"primary",Realizado:"success",Cancelado:"secondary"};
+  rBenef.textContent=data.beneficiarios.length;rMed.textContent=data.medicos.length;rDone.textContent=data.apoios.filter(x=>x.status==="Realizado").length;rPending.textContent=data.apoios.filter(x=>["Agendado","Em realização"].includes(x.status)).length;
+  const statuses=["Agendado","Em realização","Realizado","Cancelado"], colors={Agendado:"primary","Em realização":"info",Realizado:"success",Cancelado:"secondary"};
   reportStatusChart.innerHTML=statuses.map(status=>{const total=data.apoios.filter(item=>item.status===status).length;const percent=data.apoios.length?Math.round(total/data.apoios.length*100):0;return `<div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span>${status}</span><strong>${total} (${percent}%)</strong></div><div class="progress" style="height:9px"><div class="progress-bar bg-${colors[status]}" style="width:${percent}%" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"></div></div></div>`}).join("");
 }
 function renderAll(){renderDashboard();renderBenef();renderMed();renderAvailableMedicos();renderApoios();renderComments();renderReports();}
@@ -610,10 +611,88 @@ function editBenef(id){openBenefModal(id)}
 benefForm.onsubmit=e=>{e.preventDefault();const id=+benefId.value||nextId(data.beneficiarios), obj={id,name:bName.value,birth:bBirth.value,priority:bPriority.value,phone:bPhone.value,email:bEmail.value,address:bAddress.value,city:bCity.value,need:bNeed.value,emergency:bEmergency.value,notes:bNotes.value};const i=data.beneficiarios.findIndex(x=>x.id===id);i>=0?data.beneficiarios[i]=obj:data.beneficiarios.push(obj);save();bootstrap.Modal.getInstance(benefModal).hide();renderAll();toast("Beneficiário guardado com sucesso.");}
 async function deleteBenef(id){if(confirm("Eliminar este beneficiário?")){if(usesSupabase()){const result=await supabaseClient.from("beneficiaries").delete().eq("id",id);if(result.error){toast("Não foi possível eliminar o beneficiário.");return}}data.beneficiarios=data.beneficiarios.filter(x=>x.id!==id);data.apoios=data.apoios.filter(x=>x.benef!==id);await save();renderAll();toast("Beneficiário eliminado.");}}
 
+async function openRegisteredBeneficiariesModal(){
+  if(currentSessionUser?.role!=="admin"){toast("Só um administrador pode selecionar beneficiários registados.");return;}
+  if(!usesSupabase()){toast("Supabase não está configurado.");return;}
+  try{
+    const result=await supabaseClient.from("profiles")
+      .select("id,name,email,phone,city")
+      .eq("role","beneficiario")
+      .eq("status","approved")
+      .order("name");
+    if(result.error)throw result.error;
+    const linkedProfileIds=new Set(data.beneficiarios.map(beneficiary=>beneficiary.profile_id).filter(Boolean));
+    const candidates=(result.data||[]).filter(profile=>!linkedProfileIds.has(profile.id));
+    registeredBeneficiariesList.innerHTML=candidates.length
+      ? candidates.map(profile=>`<label class="list-group-item d-flex align-items-center gap-3"><input class="form-check-input m-0 registered-beneficiary-checkbox" type="checkbox" value="${esc(profile.id)}"><span><strong>${esc(profile.name)}</strong><span class="d-block small text-secondary">${esc(profile.email||"")} · ${esc(profile.phone||"Sem telefone")}</span></span></label>`).join("")
+      : '<div class="alert alert-info mb-0">Não há beneficiários aprovados por associar. Os perfis já associados não aparecem nesta seleção.</div>';
+    addRegisteredBeneficiariesButton.disabled=!candidates.length;
+    bootstrap.Modal.getOrCreateInstance(registeredBeneficiariesModal).show();
+  }catch(error){
+    console.error("Não foi possível carregar os beneficiários registados:",error);
+    toast("Não foi possível carregar os beneficiários registados.");
+  }
+}
+registeredBeneficiariesForm.onsubmit=async event=>{
+  event.preventDefault();
+  if(currentSessionUser?.role!=="admin"){toast("Só um administrador pode selecionar beneficiários registados.");return;}
+  if(!usesSupabase()){toast("Supabase não está configurado.");return;}
+  const selectedIds=[...registeredBeneficiariesList.querySelectorAll(".registered-beneficiary-checkbox:checked")].map(input=>input.value);
+  if(!selectedIds.length){toast("Seleciona pelo menos um beneficiário.");return;}
+  addRegisteredBeneficiariesButton.disabled=true;
+  try{
+    const profilesResult=await supabaseClient.from("profiles")
+      .select("id,name,email,phone,city")
+      .in("id",selectedIds)
+      .eq("role","beneficiario")
+      .eq("status","approved");
+    if(profilesResult.error)throw profilesResult.error;
+    if(profilesResult.data.length!==selectedIds.length)throw new Error("Um ou mais perfis deixaram de estar aprovados. Atualiza a lista e tenta novamente.");
+    const existingResult=await supabaseClient.from("beneficiaries").select("profile_id").in("profile_id",selectedIds);
+    if(existingResult.error)throw existingResult.error;
+    const existingProfileIds=new Set((existingResult.data||[]).map(item=>item.profile_id));
+    const rows=profilesResult.data.filter(profile=>!existingProfileIds.has(profile.id)).map(profile=>({
+      profile_id:profile.id,
+      name:profile.name,
+      phone:profile.phone||null,
+      email:profile.email||null,
+      city:profile.city||null
+    }));
+    if(!rows.length){
+      bootstrap.Modal.getInstance(registeredBeneficiariesModal).hide();
+      await loadData(false);
+      toast("Os beneficiários selecionados já têm ficha.");
+      return;
+    }
+    const saveResult=await supabaseClient.from("beneficiaries").insert(rows);
+    if(saveResult.error)throw saveResult.error;
+    bootstrap.Modal.getInstance(registeredBeneficiariesModal).hide();
+    await loadData(false);
+    toast(`${rows.length===1?"Beneficiário associado":"Beneficiários associados"} à lista com sucesso.`);
+  }catch(error){
+    console.error("Não foi possível associar os beneficiários registados:",error);
+    toast(error.message||"Não foi possível associar os beneficiários registados.");
+  }finally{
+    addRegisteredBeneficiariesButton.disabled=false;
+  }
+};
+
 function openMedModal(id=null){
  medForm.reset();medId.value=id||"";medModalTitle.textContent=id?"Editar médico voluntário":"Novo médico voluntário";
- if(id){const m=getMed(id);Object.entries({mName:m.name,mSpec:m.spec,mPhone:m.phone,mEmail:m.email,mCity:m.city,mAvail:m.avail,mReg:m.reg,mAreas:m.areas}).forEach(([k,v])=>document.getElementById(k).value=v||"")}
+ if(id){const m=getMed(id);Object.entries({mName:m.name,mPhone:m.phone,mEmail:m.email,mCity:m.city,mAvail:m.avail,mReg:m.reg,mAreas:m.areas}).forEach(([k,v])=>document.getElementById(k).value=v||"");setDoctorSpecialties(m.spec)}
  bootstrap.Modal.getOrCreateInstance(medModal).show();
+}
+function setDoctorSpecialties(value){
+  const specialties=String(value||"").split(",").map(item=>item.trim()).filter(Boolean);
+  const checkboxes=[...document.querySelectorAll(".doctor-specialty-checkbox")];
+  checkboxes.forEach(input=>input.checked=specialties.some(item=>item.toLocaleLowerCase()===input.value.toLocaleLowerCase()));
+  mSpecOther.value=specialties.filter(item=>!checkboxes.some(input=>item.toLocaleLowerCase()===input.value.toLocaleLowerCase())).join(", ");
+}
+function getDoctorSpecialties(){
+  const selected=[...document.querySelectorAll(".doctor-specialty-checkbox:checked")].map(input=>input.value);
+  const other=mSpecOther.value.trim();
+  if(other)selected.push(other);
+  return [...new Map(selected.map(item=>[item.toLocaleLowerCase(),item])).values()].join(", ");
 }
 function editMed(id){openMedModal(id)}
 async function openRegisteredDoctorsModal(){
@@ -684,7 +763,7 @@ async function toggleMedAvailability(id){
   renderAll();
   toast(`${med.name} está agora ${med.avail.toLowerCase()}.`);
 }
-medForm.onsubmit=e=>{e.preventDefault();const id=+medId.value||nextId(data.medicos),obj={id,name:mName.value,spec:mSpec.value,phone:mPhone.value,email:mEmail.value,city:mCity.value,avail:mAvail.value,reg:mReg.value,areas:mAreas.value};const i=data.medicos.findIndex(x=>x.id===id);i>=0?data.medicos[i]=obj:data.medicos.push(obj);save();bootstrap.Modal.getInstance(medModal).hide();renderAll();toast("Médico guardado com sucesso.");}
+medForm.onsubmit=e=>{e.preventDefault();const specialty=getDoctorSpecialties();if(!specialty){toast("Seleciona pelo menos uma especialidade.");document.querySelector(".doctor-specialty-checkbox").focus();return;}const id=+medId.value||nextId(data.medicos),obj={id,name:mName.value,spec:specialty,phone:mPhone.value,email:mEmail.value,city:mCity.value,avail:mAvail.value,reg:mReg.value,areas:mAreas.value};const i=data.medicos.findIndex(x=>x.id===id);i>=0?data.medicos[i]=obj:data.medicos.push(obj);save();bootstrap.Modal.getInstance(medModal).hide();renderAll();toast("Médico guardado com sucesso.");}
 async function deleteMed(id){if(confirm("Eliminar este médico? Os apoios associados também serão removidos.")){if(usesSupabase()){const result=await supabaseClient.from("volunteers").delete().eq("id",id);if(result.error){toast("Não foi possível eliminar o médico.");return}}data.medicos=data.medicos.filter(x=>x.id!==id);data.apoios=data.apoios.filter(x=>x.med!==id);await save();renderAll();toast("Médico eliminado.");}}
 
 function fillApoioSelects(){
@@ -755,7 +834,15 @@ apoioForm.onsubmit=async e=>{
     }).select("*").single();
     if(result.error){
       console.error("Não foi possível agendar o apoio:",result.error);
-      alert(result.error.code==="23P01"?"O médico já está ocupado nesse horário. Escolha outro horário ou outro médico.":"Não foi possível guardar o agendamento. Verifique se o seu perfil está associado a um beneficiário.");
+      if(result.error.code==="23P01"){
+        alert("O médico já está ocupado nesse horário. Escolha outro horário ou outro médico.");
+      }else if(result.error.code==="42501"){
+        alert("O Supabase bloqueou o agendamento por permissões. Execute a migração 005_admin_support_insert.sql e confirme que a sua conta está aprovada como administrador ou coordenador.");
+      }else if(result.error.code==="23503"){
+        alert("O beneficiário ou médico selecionado já não existe. Atualize os dados e tente novamente.");
+      }else{
+        alert(`Não foi possível guardar o agendamento: ${result.error.message||"erro desconhecido"}`);
+      }
       return;
     }
     data.apoios.push({id:result.data.id,...support});

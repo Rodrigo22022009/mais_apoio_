@@ -212,7 +212,7 @@
           <div class="row g-2 mb-3">
             <div class="col-md-6"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input id="benefSearch" class="form-control" placeholder="Pesquisar por nome, contacto ou localidade..."></div></div>
             <div class="col-md-3"><select id="benefPriority" class="form-select"><option value="">Todas as prioridades</option><option>Alta</option><option>Média</option><option>Baixa</option></select></div>
-            <div class="col-md-3 text-md-end"><button class="btn btn-primary w-100" onclick="openBenefModal()"><i class="bi bi-person-plus me-1"></i>Adicionar beneficiário</button></div>
+            <div class="col-md-3"><div class="d-grid gap-2"><button id="selectRegisteredBeneficiariesButton" class="btn btn-outline-primary" type="button" onclick="openRegisteredBeneficiariesModal()" title="Selecionar beneficiários já registados" aria-label="Selecionar beneficiários já registados" hidden><i class="bi bi-person-check me-1"></i>Beneficiários registados</button><button class="btn btn-primary" onclick="openBenefModal()"><i class="bi bi-person-plus me-1"></i>Adicionar beneficiário</button></div></div>
           </div>
           <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Beneficiário</th><th>Contacto</th><th>Localidade</th><th>Necessidade</th><th>Prioridade</th><th>Ações</th></tr></thead><tbody id="benefTable"></tbody></table></div>
         </div>
@@ -224,7 +224,7 @@
           <div class="row g-2 mb-3">
             <div class="col-md-7"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input id="medSearch" class="form-control" placeholder="Pesquisar médico, especialidade ou localidade..."></div></div>
             <div class="col-md-2"><select id="medAvailability" class="form-select"><option value="">Todos</option><option value="Disponível">Disponíveis</option><option value="Em atendimento">Em atendimento</option></select></div>
-            <div class="col-md-3"><button class="btn btn-success w-100" onclick="openMedModal()"><i class="bi bi-person-plus me-1"></i>Adicionar médico</button></div>
+            <div class="col-md-3"><div class="d-grid gap-2"><button id="selectRegisteredDoctorsButton" class="btn btn-outline-success" type="button" onclick="openRegisteredDoctorsModal()" title="Selecionar médicos já registados para serviço" aria-label="Selecionar médicos já registados para serviço" hidden><i class="bi bi-person-check me-1"></i>Médicos registados</button><button class="btn btn-success" onclick="openMedModal()"><i class="bi bi-person-plus me-1"></i>Adicionar médico</button></div></div>
           </div>
           <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Médico</th><th>Especialidade</th><th>Contacto</th><th>Localidade</th><th>Disponibilidade</th><th>Qualidade</th><th>Ações</th></tr></thead><tbody id="medTable"></tbody></table></div>
         </div>
@@ -249,7 +249,7 @@
           </div>
           <div class="row g-2 mb-3">
             <div class="col-lg-5"><label class="filter-label" for="apoioSearch">Pesquisar</label><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input id="apoioSearch" class="form-control" placeholder="Nome, médico ou tipo de apoio..."></div></div>
-            <div class="col-sm-4 col-lg-3"><label class="filter-label" for="apoioStatus">Estado</label><select id="apoioStatus" class="form-select"><option value="">Todos os estados</option><option>Agendado</option><option>Realizado</option><option>Cancelado</option></select></div>
+            <div class="col-sm-4 col-lg-3"><label class="filter-label" for="apoioStatus">Estado</label><select id="apoioStatus" class="form-select"><option value="">Todos os estados</option><option>Agendado</option><option>Em realização</option><option>Realizado</option><option>Cancelado</option></select></div>
             <div class="col-sm-4 col-lg-2"><label class="filter-label" for="apoioDateFilter">Período</label><select id="apoioDateFilter" class="form-select"><option value="all">Todos</option><option value="upcoming">Próximos</option><option value="today">Hoje</option><option value="past">Anteriores</option></select></div>
             <div class="col-sm-4 col-lg-2 d-flex align-items-end"><button class="btn btn-outline-secondary w-100" type="button" onclick="clearApoioFilters()"><i class="bi bi-x-circle me-1"></i>Limpar</button></div>
           </div>
@@ -259,7 +259,7 @@
           </div>
           <div id="ratingPrompt" class="alert alert-warning d-none align-items-center justify-content-between gap-3" role="alert"></div>
           <div id="apoioListView" class="table-responsive"><table class="table align-middle"><thead><tr><th>Data</th><th>Beneficiário</th><th>Médico</th><th>Tipo</th><th>Estado</th><th>Ações</th></tr></thead><tbody id="apoioTable"></tbody></table></div>
-          <div id="apoioCalendarView" class="d-none"><div class="calendar-grid" id="apoioCalendar"></div><div class="small text-secondary mt-2"><span class="badge text-bg-primary me-1">Agendado</span><span class="badge text-bg-success me-1">Realizado</span><span class="badge text-bg-secondary">Cancelado</span></div></div>
+          <div id="apoioCalendarView" class="d-none"><div class="calendar-grid" id="apoioCalendar"></div><div class="small text-secondary mt-2"><span class="badge text-bg-primary me-1">Agendado</span><span class="badge text-bg-info me-1">Em realização</span><span class="badge text-bg-success me-1">Realizado</span><span class="badge text-bg-secondary">Cancelado</span></div></div>
         </div>
       </section>
 
@@ -335,12 +335,32 @@
   <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Guardar</button></div>
 </form></div></div></div>
 
+<!-- Modal para associar beneficiários já registados -->
+<div class="modal fade" id="registeredBeneficiariesModal" tabindex="-1" aria-labelledby="registeredBeneficiariesTitle" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"><form id="registeredBeneficiariesForm">
+  <div class="modal-header"><h5 class="modal-title" id="registeredBeneficiariesTitle">Selecionar beneficiários registados</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+  <div class="modal-body"><p class="text-secondary small">Escolhe beneficiários aprovados que ainda não têm ficha na lista de beneficiários.</p><div id="registeredBeneficiariesList" class="list-group"></div></div>
+  <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button id="addRegisteredBeneficiariesButton" class="btn btn-primary" type="submit"><i class="bi bi-person-check me-1"></i>Adicionar selecionados</button></div>
+</form></div></div></div>
+
 <!-- Modal Médico -->
 <div class="modal fade" id="medModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content"><form id="medForm">
   <div class="modal-header"><h5 class="modal-title" id="medModalTitle">Novo médico voluntário</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-  <div class="modal-body"><div class="mb-3"><button id="selectRegisteredDoctorsButton" class="btn btn-outline-success btn-sm" type="button" onclick="openRegisteredDoctorsModal()" hidden><i class="bi bi-person-check me-1"></i>Selecionar médico já registado</button></div><input type="hidden" id="medId"><div class="row g-3">
+  <div class="modal-body"><input type="hidden" id="medId"><div class="row g-3">
     <div class="col-md-6"><label class="form-label">Nome completo *</label><input id="mName" class="form-control" required></div>
-    <div class="col-md-6"><label class="form-label">Especialidade *</label><input id="mSpec" class="form-control" placeholder="Ex.: Medicina Geral e Familiar" required></div>
+    <div class="col-md-6"><fieldset class="border rounded-2 p-2"><legend class="form-label fs-6 mb-2">Especialidades *</legend><div class="row row-cols-2 g-1">
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Medicina Geral e Familiar" id="specialtyFamily"><label class="form-check-label" for="specialtyFamily">Medicina Geral e Familiar</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Medicina Interna" id="specialtyInternal"><label class="form-check-label" for="specialtyInternal">Medicina Interna</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Cardiologia" id="specialtyCardiology"><label class="form-check-label" for="specialtyCardiology">Cardiologia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Dermatologia" id="specialtyDermatology"><label class="form-check-label" for="specialtyDermatology">Dermatologia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Endocrinologia" id="specialtyEndocrinology"><label class="form-check-label" for="specialtyEndocrinology">Endocrinologia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Ginecologia e Obstetrícia" id="specialtyGynecology"><label class="form-check-label" for="specialtyGynecology">Ginecologia e Obstetrícia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Neurologia" id="specialtyNeurology"><label class="form-check-label" for="specialtyNeurology">Neurologia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Oftalmologia" id="specialtyOphthalmology"><label class="form-check-label" for="specialtyOphthalmology">Oftalmologia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Oncologia" id="specialtyOncology"><label class="form-check-label" for="specialtyOncology">Oncologia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Ortopedia" id="specialtyOrthopedics"><label class="form-check-label" for="specialtyOrthopedics">Ortopedia</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Pediatria" id="specialtyPediatrics"><label class="form-check-label" for="specialtyPediatrics">Pediatria</label></div></div>
+      <div class="col"><div class="form-check"><input class="form-check-input doctor-specialty-checkbox" type="checkbox" value="Psiquiatria" id="specialtyPsychiatry"><label class="form-check-label" for="specialtyPsychiatry">Psiquiatria</label></div></div>
+    </div><label class="form-label mt-2 mb-1" for="mSpecOther">Outra especialidade</label><input id="mSpecOther" class="form-control" placeholder="Escreva outra especialidade"></fieldset></div>
     <div class="col-md-4"><label class="form-label">Telefone</label><input id="mPhone" class="form-control"></div>
     <div class="col-md-4"><label class="form-label">Email</label><input id="mEmail" type="email" class="form-control"></div>
     <div class="col-md-4"><label class="form-label">Localidade</label><input id="mCity" class="form-control"></div>
